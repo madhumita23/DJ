@@ -1,0 +1,33 @@
+<!-- checkout.html -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+    var options = {
+        "key": "{{ razorpay_merchant_key }}",
+        "amount": "{{ amount|floatformat:2 }}00",
+        "currency": "INR",
+        "name": "My Store",
+        "description": "Order Payment",
+        "order_id": "{{ razorpay_order_id }}",
+        "handler": function (response){
+            // Send POST to Django server
+            fetch("{% url 'payment_success' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: new URLSearchParams({
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_order_id: response.razorpay_order_id
+                })
+            }).then(response => {
+                if (response.ok) {
+                    window.location.href = "/payment-success/?show=1";  // Redirect to confirmation
+                }
+            });
+        }
+    };
+    var rzp = new Razorpay(options);
+    rzp.open();
+</script>
